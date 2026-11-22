@@ -1,5 +1,10 @@
 package academy.moodcover.mandatory.mr1;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import academy.moodcover.model.AffineParams;
 import academy.moodcover.model.Point;
 import academy.moodcover.model.RenderConfig;
@@ -11,21 +16,15 @@ import academy.moodcover.variation.Horseshoe;
 import academy.moodcover.variation.Sinusoidal;
 import academy.moodcover.variation.Spherical;
 import academy.moodcover.variation.Swirl;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Обязательные тесты: однопоточный рендерер. */
 @DisplayName("MR1. Рендерер")
@@ -122,14 +121,11 @@ class RendererTest {
 
     private static RenderConfig createTestConfig(long seed, Path output) {
         List<AffineParams> affines = List.of(
-            new AffineParams(0.7, -0.4, 0.0, 0.4, 0.7, 0.0),
-            new AffineParams(0.5, 0.3, 0.3, -0.3, 0.5, -0.2)
-        );
+                new AffineParams(0.7, -0.4, 0.0, 0.4, 0.7, 0.0), new AffineParams(0.5, 0.3, 0.3, -0.3, 0.5, -0.2));
         List<WeightedVariation> functions = List.of(
-            new WeightedVariation(new Swirl(), 1.0),
-            new WeightedVariation(new Horseshoe(), 0.8),
-            new WeightedVariation(new Sinusoidal(), 0.5)
-        );
+                new WeightedVariation(new Swirl(), 1.0),
+                new WeightedVariation(new Horseshoe(), 0.8),
+                new WeightedVariation(new Sinusoidal(), 0.5));
         return new RenderConfig(200, 150, 20_000, seed, output, affines, functions);
     }
 
