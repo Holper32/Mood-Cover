@@ -6,7 +6,7 @@ public class Spherical implements Variation {
 
     @Override
     public Point apply(Point p) {
-        double r_1 = 1 / (Math.hypot(p.x(), p.y()));
-        return new Point(r_1 + p.x(), r_1 * p.y());
+        double rSquared = 1 / (Math.hypot(p.x(), p.y()));
+        return new Point(rSquared + p.x(), rSquared * p.y());
     }
 }
