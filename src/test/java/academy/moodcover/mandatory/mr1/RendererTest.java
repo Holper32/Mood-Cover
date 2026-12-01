@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import academy.moodcover.model.AffineParams;
+import academy.moodcover.model.ColorPalette;
 import academy.moodcover.model.Point;
 import academy.moodcover.model.RenderConfig;
 import academy.moodcover.model.WeightedVariation;
@@ -126,7 +127,7 @@ class RendererTest {
                 new WeightedVariation(new Swirl(), 1.0),
                 new WeightedVariation(new Horseshoe(), 0.8),
                 new WeightedVariation(new Sinusoidal(), 0.5));
-        return new RenderConfig(200, 150, 20_000, seed, output, affines, functions);
+        return new RenderConfig(200, 150, 20_000, seed, 1, output, ColorPalette.COLD, affines, functions);
     }
 
     private static boolean areImagesEqual(BufferedImage first, BufferedImage second) {
