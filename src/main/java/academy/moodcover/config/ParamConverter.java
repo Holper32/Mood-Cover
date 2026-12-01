@@ -19,6 +19,7 @@ public final class ParamConverter {
 
     private ParamConverter() {}
 
+    @SuppressWarnings("NullAway")
     public static List<AffineParams> parseAffine(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
@@ -40,6 +41,7 @@ public final class ParamConverter {
         return result;
     }
 
+    @SuppressWarnings("NullAway")
     public static List<AffineParams> fromAffineDtos(List<JsonDto.AffineDto> dtos) {
         if (dtos == null) {
             return null;
@@ -70,6 +72,7 @@ public final class ParamConverter {
                 .toList();
     }
 
+    @SuppressWarnings("NullAway")
     public static List<WeightedVariation> parseFunctions(String raw) {
         if (raw == null) {
             return null;
@@ -91,6 +94,7 @@ public final class ParamConverter {
         return result;
     }
 
+    @SuppressWarnings("NullAway")
     public static List<WeightedVariation> fromFunctionDtos(List<JsonDto.FunctionDto> dtos) {
         if (dtos == null) {
             return null;

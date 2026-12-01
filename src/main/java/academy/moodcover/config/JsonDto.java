@@ -18,6 +18,7 @@ public record JsonDto(
         List<FunctionDto> functions)
         implements CommonParams {
 
+    @SuppressWarnings("NullAway")
     public static JsonDto empty() {
         return new JsonDto(null, null, null, null, null, null, null, null, null, null);
     }

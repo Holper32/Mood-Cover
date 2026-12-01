@@ -13,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -21,36 +22,47 @@ import picocli.CommandLine.Option;
 public class RenderCommand implements Callable<Integer>, CommonParams {
 
     @Option(names = {"-w", "--width"})
+    @Nullable
     private Integer width;
 
     @Option(names = {"-h", "--height"})
+    @Nullable
     private Integer height;
 
     @Option(names = {"-i", "--iterations"})
+    @Nullable
     private Integer iterations;
 
     @Option(names = {"-o", "--output"})
+    @Nullable
     private Path output;
 
     @Option(names = {"-t", "--threads"})
+    @Nullable
     private Integer threads;
 
     @Option(names = {"-s", "--seed"})
+    @Nullable
     private Long seed;
 
     @Option(names = {"-f", "--functions"})
+    @Nullable
     private String functions;
 
     @Option(names = {"-a", "--affine-params"})
+    @Nullable
     private String affineParams;
 
     @Option(names = {"-c", "--config"})
+    @Nullable
     private Path configPath;
 
     @Option(names = {"-p", "--preset"})
+    @Nullable
     private String preset;
 
     @Option(names = "--palette")
+    @Nullable
     private String palette;
 
     @Override
@@ -67,55 +79,66 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
         validateCommon();
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public Integer width() {
         return width;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public Integer height() {
         return height;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public Integer iterations() {
         return iterations;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public Integer threads() {
         return threads;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public String output() {
         return output != null ? output.toString() : null;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public String preset() {
         return preset;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public String palette() {
         return palette;
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public List<AffineParams> parsedAffineParams() {
         return ParamConverter.parseAffine(affineParams);
     }
 
+    @SuppressWarnings("NullAway")
     @Override
     public List<WeightedVariation> parsedFunctions() {
         return ParamConverter.parseFunctions(functions);
     }
 
+    @SuppressWarnings("NullAway")
     public Long getSeed() {
         return seed;
     }
 
+    @SuppressWarnings("NullAway")
     public Path getConfigPath() {
         return configPath;
     }

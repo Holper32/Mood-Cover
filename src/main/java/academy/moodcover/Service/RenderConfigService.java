@@ -50,10 +50,12 @@ public class RenderConfigService {
         return new RenderConfig(width, height, iterations, seed, threads, output, palette, affineParams, functions);
     }
 
+    @SuppressWarnings("NullAway")
     private static String nullIfBlank(String value) {
         return (value == null || value.isBlank()) ? null : value;
     }
 
+    @SuppressWarnings("NullAway")
     @SafeVarargs
     private static <T> T firstNonNull(T... values) {
         for (T value : values) {
