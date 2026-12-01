@@ -2,18 +2,23 @@ package academy.moodcover.cli;
 
 import academy.moodcover.Service.RenderConfigService;
 import academy.moodcover.config.JsonLoader;
+import academy.moodcover.config.ParamConverter;
+import academy.moodcover.model.AffineParams;
 import academy.moodcover.model.RenderConfig;
+import academy.moodcover.model.WeightedVariation;
 import academy.moodcover.render.FlameRender;
 import academy.moodcover.render.PngWriter;
+import academy.moodcover.valdate.CommonParams;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 @Command(name = "mood-cover", mixinStandardHelpOptions = true, description = "Генератор fractal flame")
-public class RenderCommand implements Callable<Integer> {
+public class RenderCommand implements Callable<Integer>, CommonParams {
 
     @Option(names = {"-w", "--width"})
     private Integer width;
@@ -50,7 +55,6 @@ public class RenderCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        validate();
         RenderConfigService configService = new RenderConfigService(new JsonLoader());
         RenderConfig config = configService.buildConfig(this);
 
@@ -59,49 +63,60 @@ public class RenderCommand implements Callable<Integer> {
         return CommandLine.ExitCode.OK;
     }
 
-    public void validate() {}
+    public void validate() {
+        validateCommon();
+    }
 
-    public Integer getWidth() {
+    @Override
+    public Integer width() {
         return width;
     }
 
-    public Integer getHeight() {
+    @Override
+    public Integer height() {
         return height;
     }
 
-    public Integer getIterations() {
+    @Override
+    public Integer iterations() {
         return iterations;
     }
 
-    public Path getOutput() {
-        return output;
+    @Override
+    public Integer threads() {
+        return threads;
     }
 
-    public Integer getThreads() {
-        return threads;
+    @Override
+    public String output() {
+        return output != null ? output.toString() : null;
+    }
+
+    @Override
+    public String preset() {
+        return preset;
+    }
+
+    @Override
+    public String palette() {
+        return palette;
+    }
+
+    @Override
+    public List<AffineParams> parsedAffineParams() {
+        return ParamConverter.parseAffine(affineParams);
+    }
+
+    @Override
+    public List<WeightedVariation> parsedFunctions() {
+        return ParamConverter.parseFunctions(functions);
     }
 
     public Long getSeed() {
         return seed;
     }
 
-    public String getFunctions() {
-        return functions;
-    }
-
-    public String getAffineParams() {
-        return affineParams;
-    }
-
     public Path getConfigPath() {
         return configPath;
-    }
-
-    public String getPreset() {
-        return preset;
-    }
-
-    public String getPalette() {
-        return palette;
     }
 }
