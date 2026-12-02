@@ -72,6 +72,7 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
 
         BufferedImage image = new FlameRender(config).generate();
         new PngWriter().write(config.output(), image);
+        System.out.println("Изображение успешно сохранено в " + config.output());
         return CommandLine.ExitCode.OK;
     }
 

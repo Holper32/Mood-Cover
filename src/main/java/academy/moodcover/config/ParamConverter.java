@@ -16,6 +16,12 @@ import java.util.Locale;
 public final class ParamConverter {
 
     private static final int AFFINE_COEFF_COUNT = 6;
+    private static final int INDEX_A = 0;
+    private static final int INDEX_B = 1;
+    private static final int INDEX_C = 2;
+    private static final int INDEX_D = 3;
+    private static final int INDEX_E = 4;
+    private static final int INDEX_F = 5;
 
     private ParamConverter() {}
 
@@ -36,7 +42,7 @@ public final class ParamConverter {
             for (int i = 0; i < AFFINE_COEFF_COUNT; i++) {
                 c[i] = parseFiniteDouble(parts[i].trim(), "коэффициент аффинного преобразования");
             }
-            result.add(new AffineParams(c[0], c[1], c[2], c[3], c[4], c[5]));
+            result.add(new AffineParams(c[INDEX_A], c[INDEX_B], c[INDEX_C], c[INDEX_D], c[INDEX_E], c[INDEX_F]));
         }
         return result;
     }
@@ -46,30 +52,20 @@ public final class ParamConverter {
         if (dtos == null) {
             return null;
         }
-        return dtos.stream()
-                .map(dto -> {
-                    if (dto == null
-                            || dto.a() == null
-                            || dto.b() == null
-                            || dto.c() == null
-                            || dto.d() == null
-                            || dto.e() == null
-                            || dto.f() == null) {
-                        throw new IllegalArgumentException(
-                                "Ошибка: должны быть заданы все 6 коэффициентов аффинного преобразования (a, b, c, d, e, f)");
-                    }
-                    if (!Double.isFinite(dto.a())
-                            || !Double.isFinite(dto.b())
-                            || !Double.isFinite(dto.c())
-                            || !Double.isFinite(dto.d())
-                            || !Double.isFinite(dto.e())
-                            || !Double.isFinite(dto.f())) {
-                        throw new IllegalArgumentException(
-                                "Ошибка: коэффициенты аффинного преобразования должны быть конечными числами");
-                    }
-                    return new AffineParams(dto.a(), dto.b(), dto.c(), dto.d(), dto.e(), dto.f());
-                })
-                .toList();
+        List<AffineParams> result = new ArrayList<>(dtos.size());
+        for (JsonDto.AffineDto dto : dtos) {
+            if (dto == null) {
+                throw new IllegalArgumentException("Ошибка: элемент affineParams не может быть null");
+            }
+            result.add(new AffineParams(
+                    requireCoeff(dto.a(), "a"),
+                    requireCoeff(dto.b(), "b"),
+                    requireCoeff(dto.c(), "c"),
+                    requireCoeff(dto.d(), "d"),
+                    requireCoeff(dto.e(), "e"),
+                    requireCoeff(dto.f(), "f")));
+        }
+        return List.copyOf(result);
     }
 
     @SuppressWarnings("NullAway")
@@ -135,5 +131,12 @@ public final class ParamConverter {
             case "handkerchief" -> new Handkerchief();
             default -> throw new IllegalArgumentException("Ошибка: неизвестная трансформация: " + name.trim());
         };
+    }
+
+    private static double requireCoeff(Double value, String name) {
+        if (value == null) {
+            throw new IllegalArgumentException("Ошибка: в affineParams отсутствует коэффициент '" + name + "'");
+        }
+        return value;
     }
 }

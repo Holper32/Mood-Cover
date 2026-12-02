@@ -18,6 +18,7 @@ public class FlameRender {
     private static final int WARMUP_ITERATIONS = 20;
     private static final int PROGRESS_STEPS = 20;
     private static final double INITIAL_COLOR_CHANNEL = 0.5;
+    private static final long PERCENT_MULTIPLIER = 100L;
     private static final RgbColor INITIAL_COLOR =
         new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
 
@@ -62,7 +63,7 @@ public class FlameRender {
 
             int completed = i + 1;
             if (completed % logInterval == 0 && completed < totalIterations) {
-                int percent = (int) ((completed * 100L) / totalIterations);
+                int percent = (int) ((completed * PERCENT_MULTIPLIER) / totalIterations);
                 LOGGER.log(Level.INFO, "Прогресс рендера: {0}% ({1}/{2})", percent, completed, totalIterations);
             }
         }
