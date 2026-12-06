@@ -24,9 +24,10 @@ public class BenchmarkHtmlFormatter {
             </head>
             <body>
               <h2>MoodCover Benchmark</h2>
-              <p>Размер: %dx%d, итераций: %d, палитра: %s, symmetry: %d</p>
+              <p>Конфиг: %dx%d, итераций: %d, палитра: %s, symmetry: %d, seed: %d</p>
+              <p>Путь к PNG: %s</p>
               <table>
-                <tr><th>Потоки</th><th>Время (мс)</th><th>Speedup</th></tr>
+                <tr><th>Threads</th><th>Time ms</th><th>Speedup</th></tr>
                 %s
               </table>
             </body>
@@ -36,7 +37,14 @@ public class BenchmarkHtmlFormatter {
     public String format(RenderConfig config, BenchmarkRunner.BenchmarkReport report) {
         String rows = buildTableRows(report.entries());
         return TEMPLATE.formatted(
-                config.width(), config.height(), config.iterations(), config.palette(), config.symmetry(), rows);
+                config.width(),
+                config.height(),
+                config.iterations(),
+                config.palette(),
+                config.symmetry(),
+                config.seed(),
+                config.output(),
+                rows);
     }
 
     public void save(Path path, RenderConfig config, BenchmarkRunner.BenchmarkReport report) {

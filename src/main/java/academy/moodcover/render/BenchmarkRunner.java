@@ -33,16 +33,26 @@ public class BenchmarkRunner {
             entries.add(new BenchmarkEntry(threads, timeMs, speedup));
         }
 
-        return new BenchmarkReport(List.copyOf(entries), formatTextTable(entries));
+        return new BenchmarkReport(List.copyOf(entries), formatTextTable(baseConfig, entries));
     }
 
-    private String formatTextTable(List<BenchmarkEntry> entries) {
+    private String formatTextTable(RenderConfig config, List<BenchmarkEntry> entries) {
         StringBuilder sb = new StringBuilder();
-        sb.append("| Threads | Time (ms) | Speedup |\n");
-        sb.append("|---------|-----------|---------|\n");
+        sb.append(String.format(
+                Locale.ROOT,
+                "Config: %dx%d, iterations=%d, palette=%s, symmetry=%d, seed=%d%n",
+                config.width(),
+                config.height(),
+                config.iterations(),
+                config.palette(),
+                config.symmetry(),
+                config.seed()));
+        sb.append("PNG output: ").append(config.output()).append('\n');
+        sb.append("| Threads | Time ms | Speedup |\n");
+        sb.append("|---------|---------|---------|\n");
         for (BenchmarkEntry entry : entries) {
             sb.append(String.format(
-                    Locale.ROOT, "| %7d | %9.2f | %6.2fx |\n", entry.threads(), entry.timeMs(), entry.speedup()));
+                    Locale.ROOT, "| %7d | %7.2f | %7.2f |\n", entry.threads(), entry.timeMs(), entry.speedup()));
         }
         return sb.toString();
     }
