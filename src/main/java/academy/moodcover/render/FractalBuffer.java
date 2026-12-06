@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 
 public class FractalBuffer {
 
-    private final double gamma = 2.2;
+    private static final double GAMMA = 2.2;
     private static final int MAX_CHANNEL_VALUE = 255;
     private static final int RED_SHIFT = 16;
     private static final int GREEN_SHIFT = 8;
@@ -33,6 +33,14 @@ public class FractalBuffer {
         pixels[px][py].addHit(color);
     }
 
+    public void merge(FractalBuffer other) {
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                pixels[i][j].merge(other.pixels[i][j]);
+            }
+        }
+    }
+
     public BufferedImage toBufferedImage() {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 
@@ -56,7 +64,7 @@ public class FractalBuffer {
                 double avgB = pixel.getSumB() / hits;
 
                 double alpha = (maxHits == 1) ? 1.0 : Math.log10(hits) / logMax;
-                alpha = Math.pow(alpha, 1.0 / gamma); // гамма коррекция
+                alpha = Math.pow(alpha, 1.0 / GAMMA);
 
                 int r = (int) Math.clamp(Math.round(avgR * alpha * MAX_CHANNEL_VALUE), 0, MAX_CHANNEL_VALUE);
                 int g = (int) Math.clamp(Math.round(avgG * alpha * MAX_CHANNEL_VALUE), 0, MAX_CHANNEL_VALUE);

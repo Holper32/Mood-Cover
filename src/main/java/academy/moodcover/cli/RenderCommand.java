@@ -6,12 +6,15 @@ import academy.moodcover.config.ParamConverter;
 import academy.moodcover.model.AffineParams;
 import academy.moodcover.model.RenderConfig;
 import academy.moodcover.model.WeightedVariation;
+import academy.moodcover.render.BenchmarkHtmlFormatter;
+import academy.moodcover.render.BenchmarkRunner;
 import academy.moodcover.render.FlameRender;
 import academy.moodcover.render.PngWriter;
 import academy.moodcover.valdate.CommonParams;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine;
@@ -20,6 +23,9 @@ import picocli.CommandLine.Option;
 
 @Command(name = "mood-cover", mixinStandardHelpOptions = true, description = "Генератор fractal flame")
 public class RenderCommand implements Callable<Integer>, CommonParams {
+
+    private static final double NANOS_IN_MILLI = 1_000_000.0;
+    private static final int PNG_EXT_LENGTH = 4;
 
     @Option(names = {"-w", "--width"})
     @Nullable
@@ -44,6 +50,21 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
     @Option(names = {"-s", "--seed"})
     @Nullable
     private Long seed;
+
+    @Option(names = "--symmetry")
+    @Nullable
+    private Integer symmetry;
+
+    @Option(names = "--count")
+    @Nullable
+    private Integer count;
+
+    @Option(names = "--benchmark")
+    private boolean benchmark;
+
+    @Option(names = "--benchmark-out", defaultValue = "benchmark.html")
+    @Nullable
+    private Path benchmarkOutput;
 
     @Option(names = {"-f", "--functions"})
     @Nullable
@@ -70,10 +91,47 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
         RenderConfigService configService = new RenderConfigService(new JsonLoader());
         RenderConfig config = configService.buildConfig(this);
 
-        BufferedImage image = new FlameRender(config).generate();
-        new PngWriter().write(config.output(), image);
-        System.out.println("Изображение успешно сохранено в " + config.output());
+        if (benchmark) {
+            BenchmarkRunner runner = new BenchmarkRunner();
+            BenchmarkRunner.BenchmarkReport report = runner.run(config);
+            System.out.println(report.textTable());
+            if (benchmarkOutput != null) {
+                new BenchmarkHtmlFormatter().save(benchmarkOutput, config, report);
+                System.out.println("HTML-отчёт сохранён в " + benchmarkOutput);
+            }
+            return CommandLine.ExitCode.OK;
+        }
+
+        PngWriter writer = new PngWriter();
+        int totalCount = config.count();
+        for (int idx = 0; idx < totalCount; idx++) {
+            Path targetOutput = resolveBatchOutput(config.output(), idx, totalCount);
+            RenderConfig itemConfig = config.withSeedAndOutput(config.seed() + idx, targetOutput);
+
+            long start = System.nanoTime();
+            BufferedImage image = new FlameRender(itemConfig).generate();
+            double elapsedMs = (System.nanoTime() - start) / NANOS_IN_MILLI;
+
+            writer.write(targetOutput, image);
+            System.out.printf(
+                    Locale.ROOT,
+                    "Изображение успешно сохранено в %s (потоков: %d, время: %.2f мс)%n",
+                    targetOutput,
+                    itemConfig.threads(),
+                    elapsedMs);
+        }
         return CommandLine.ExitCode.OK;
+    }
+
+    private static Path resolveBatchOutput(Path baseOutput, int index, int totalCount) {
+        if (totalCount <= 1) {
+            return baseOutput;
+        }
+        String fileName = baseOutput.getFileName().toString();
+        String baseName = fileName.substring(0, fileName.length() - PNG_EXT_LENGTH);
+        String numberedName = baseName + "_" + (index + 1) + ".png";
+        Path parent = baseOutput.getParent();
+        return parent != null ? parent.resolve(numberedName) : Path.of(numberedName);
     }
 
     public void validate() {
@@ -102,6 +160,18 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
     @Override
     public Integer threads() {
         return threads;
+    }
+
+    @SuppressWarnings("NullAway")
+    @Override
+    public Integer symmetry() {
+        return symmetry;
+    }
+
+    @SuppressWarnings("NullAway")
+    @Override
+    public Integer count() {
+        return count;
     }
 
     @SuppressWarnings("NullAway")

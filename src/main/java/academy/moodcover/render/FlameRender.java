@@ -11,65 +11,160 @@ import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class FlameRender {
 
     private static final Logger LOGGER = System.getLogger(FlameRender.class.getName());
     private static final int WARMUP_ITERATIONS = 20;
-    private static final int PROGRESS_STEPS = 20;
+    private static final int PROGRESS_STEPS = 5;
     private static final double INITIAL_COLOR_CHANNEL = 0.5;
     private static final long PERCENT_MULTIPLIER = 100L;
+    private static final double FULL_CIRCLE_RAD = 2.0 * Math.PI;
+    private static final double HALF = 2.0;
     private static final RgbColor INITIAL_COLOR =
-            new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
+        new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
 
     private final RenderConfig renderConfig;
-    private final Random random;
 
     public FlameRender(RenderConfig renderConfig) {
         this.renderConfig = renderConfig;
-        this.random = new Random(renderConfig.seed());
     }
 
     public BufferedImage generate() {
         int totalIterations = renderConfig.iterations();
+        int threadCount = renderConfig.threads();
         LOGGER.log(
-                Level.INFO,
-                "Старт рендера: {0}x{1}, итераций: {2}, seed: {3}, палитра: {4}",
-                renderConfig.width(),
-                renderConfig.height(),
-                totalIterations,
-                renderConfig.seed(),
-                renderConfig.palette());
+            Level.INFO,
+            "Старт рендера: {0}x{1}, итераций: {2}, потоков: {3}, seed: {4}, палитра: {5}, symmetry: {6}",
+            renderConfig.width(),
+            renderConfig.height(),
+            totalIterations,
+            threadCount,
+            renderConfig.seed(),
+            renderConfig.palette(),
+            renderConfig.symmetry());
 
-        double startX = random.nextDouble(-1.0, 1.0);
-        double startY = random.nextDouble(-1.0, 1.0);
-        Point currentPoint = new Point(startX, startY);
-
-        FractalBuffer buffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
         List<RgbColor> transformColors = paletteColors();
+        AtomicInteger completedCounter = new AtomicInteger(0);
+        int logInterval = Math.max(1, totalIterations / PROGRESS_STEPS);
 
+        FractalBuffer mergedBuffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
+
+        if (threadCount == 1) {
+            FractalBuffer single = renderWorker(
+                0, totalIterations, totalIterations, transformColors, completedCounter, logInterval);
+            mergedBuffer.merge(single);
+        } else {
+            runParallel(
+                threadCount,
+                totalIterations,
+                transformColors,
+                completedCounter,
+                logInterval,
+                mergedBuffer);
+        }
+
+        LOGGER.log(Level.INFO, "Рендер завершён (100%), сохранение в {0}", renderConfig.output());
+        return mergedBuffer.toBufferedImage();
+    }
+
+    private void runParallel(
+        int threadCount,
+        int totalIterations,
+        List<RgbColor> transformColors,
+        AtomicInteger completedCounter,
+        int logInterval,
+        FractalBuffer mergedBuffer) {
+        int baseChunk = totalIterations / threadCount;
+        int remainder = totalIterations % threadCount;
+
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        try {
+            List<Callable<FractalBuffer>> tasks = new ArrayList<>(threadCount);
+            for (int t = 0; t < threadCount; t++) {
+                int workerIndex = t;
+                int workerIterations = baseChunk + (t < remainder ? 1 : 0);
+                tasks.add(() -> renderWorker(
+                    workerIndex,
+                    workerIterations,
+                    totalIterations,
+                    transformColors,
+                    completedCounter,
+                    logInterval));
+            }
+            List<Future<FractalBuffer>> futures = executor.invokeAll(tasks);
+            for (Future<FractalBuffer> future : futures) {
+                mergedBuffer.merge(future.get());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Ошибка: рендер был прерван", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("Ошибка при многопоточном рендере: " + e.getCause(), e);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private FractalBuffer renderWorker(
+        int workerIndex,
+        int iterations,
+        int totalIterations,
+        List<RgbColor> transformColors,
+        AtomicInteger completedCounter,
+        int logInterval) {
+        FractalBuffer localBuffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
+        if (iterations <= 0) {
+            return localBuffer;
+        }
+
+        Random random = new Random(renderConfig.seed() + workerIndex);
+        Point currentPoint = new Point(random.nextDouble(-1.0, 1.0), random.nextDouble(-1.0, 1.0));
         StepState step = new StepState(currentPoint, INITIAL_COLOR);
 
         for (int i = 0; i < WARMUP_ITERATIONS; i++) {
-            step = performStep(step, transformColors);
+            step = performStep(step, random, transformColors);
         }
 
-        int logInterval = Math.max(1, totalIterations / PROGRESS_STEPS);
-        for (int i = 0; i < totalIterations; i++) {
-            step = performStep(step, transformColors);
-            int px = (int) ((step.point().x() + 1.0) / 2.0 * renderConfig.width());
-            int py = (int) ((1.0 - step.point().y()) / 2.0 * renderConfig.height());
-            buffer.addHit(px, py, step.color());
+        int symmetry = renderConfig.symmetry();
+        double angleStep = FULL_CIRCLE_RAD / symmetry;
 
-            int completed = i + 1;
+        for (int i = 0; i < iterations; i++) {
+            step = performStep(step, random, transformColors);
+            plotWithSymmetry(localBuffer, step, symmetry, angleStep);
+
+            int completed = completedCounter.incrementAndGet();
             if (completed % logInterval == 0 && completed < totalIterations) {
                 int percent = (int) ((completed * PERCENT_MULTIPLIER) / totalIterations);
                 LOGGER.log(Level.INFO, "Прогресс рендера: {0}% ({1}/{2})", percent, completed, totalIterations);
             }
         }
+        return localBuffer;
+    }
 
-        LOGGER.log(Level.INFO, "Рендер завершён (100%), сохранение в {0}", renderConfig.output());
-        return buffer.toBufferedImage();
+    private void plotWithSymmetry(FractalBuffer buffer, StepState step, int symmetry, double angleStep) {
+        double x = step.point().x();
+        double y = step.point().y();
+        int width = renderConfig.width();
+        int height = renderConfig.height();
+
+        for (int s = 0; s < symmetry; s++) {
+            double theta = s * angleStep;
+            double cos = Math.cos(theta);
+            double sin = Math.sin(theta);
+            double rotX = x * cos - y * sin;
+            double rotY = x * sin + y * cos;
+
+            int px = (int) ((rotX + 1.0) / HALF * width);
+            int py = (int) ((1.0 - rotY) / HALF * height);
+            buffer.addHit(px, py, step.color());
+        }
     }
 
     private List<RgbColor> paletteColors() {
@@ -82,7 +177,7 @@ public class FlameRender {
 
     private record StepState(Point point, RgbColor color) {}
 
-    private StepState performStep(StepState current, List<RgbColor> transformColors) {
+    private StepState performStep(StepState current, Random random, List<RgbColor> transformColors) {
         List<AffineParams> affines = renderConfig.affineParams();
         int affineIdx = random.nextInt(affines.size());
         AffineParams affine = affines.get(affineIdx);

@@ -17,6 +17,10 @@ public interface CommonParams {
 
     Integer threads();
 
+    Integer symmetry();
+
+    Integer count();
+
     String output();
 
     String preset();
@@ -32,6 +36,8 @@ public interface CommonParams {
         checkPositive(height(), "Высота изображения (height)");
         checkPositive(iterations(), "Количество итераций (iterations)");
         checkPositive(threads(), "Количество потоков (threads)");
+        checkPositive(symmetry(), "Уровень симметрии (symmetry)");
+        checkPositive(count(), "Количество изображений (count)");
 
         if (output() != null
                 && !output().isBlank()

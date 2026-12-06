@@ -15,6 +15,8 @@ public class RenderConfigService {
 
     private static final int DEFAULT_THREADS = 1;
     private static final long DEFAULT_SEED = 5L;
+    private static final int DEFAULT_SYMMETRY = 1;
+    private static final int DEFAULT_COUNT = 1;
     private static final String DEFAULT_OUTPUT = "result.png";
     private static final MoodPreset DEFAULT_PRESET = MoodPreset.CHILL;
 
@@ -37,6 +39,8 @@ public class RenderConfigService {
         int iterations = firstNonNull(cli.iterations(), json.iterations(), preset.defaultIterations());
         long seed = firstNonNull(cli.getSeed(), json.seed(), DEFAULT_SEED);
         int threads = firstNonNull(cli.threads(), json.threads(), DEFAULT_THREADS);
+        int symmetry = firstNonNull(cli.symmetry(), json.symmetry(), DEFAULT_SYMMETRY);
+        int count = firstNonNull(cli.count(), json.count(), DEFAULT_COUNT);
         Path output = Path.of(firstNonNull(nullIfBlank(cli.output()), nullIfBlank(json.output()), DEFAULT_OUTPUT));
 
         String paletteName = firstNonNull(nullIfBlank(cli.palette()), nullIfBlank(json.palette()));
@@ -47,7 +51,19 @@ public class RenderConfigService {
         List<WeightedVariation> functions =
                 firstNonNull(cli.parsedFunctions(), json.parsedFunctions(), preset.defaultFunctions());
 
-        return new RenderConfig(width, height, iterations, seed, threads, output, palette, affineParams, functions);
+        return RenderConfig.builder()
+                .width(width)
+                .height(height)
+                .iterations(iterations)
+                .seed(seed)
+                .threads(threads)
+                .symmetry(symmetry)
+                .count(count)
+                .output(output)
+                .palette(palette)
+                .affineParams(affineParams)
+                .functions(functions)
+                .build();
     }
 
     @SuppressWarnings("NullAway")

@@ -11,6 +11,8 @@ public record JsonDto(
         Integer iterations,
         Long seed,
         Integer threads,
+        Integer symmetry,
+        Integer count,
         String output,
         String preset,
         String palette,
@@ -20,7 +22,7 @@ public record JsonDto(
 
     @SuppressWarnings("NullAway")
     public static JsonDto empty() {
-        return new JsonDto(null, null, null, null, null, null, null, null, null, null);
+        return new JsonDto(null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public void validate() {
