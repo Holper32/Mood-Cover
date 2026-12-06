@@ -94,3 +94,85 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
     * Проверка расширения `.png` у выходного файла.
     * Отклонение пустых списков функций и аффинных преобразований, неизвестных трансформаций/палитр/пресетов и синтаксически невалидного JSON с понятными сообщениями об ошибках.
 
+# MoodCover — MR3: Многопоточность, Benchmark и бонусные возможности
+
+## Что сделано в MR3
+
+- **Многопоточный рендеринг (`FlameRender`):**
+    - Общее количество итераций делится равномерно между заданным количеством потоков (`--threads`) с помощью `ExecutorService` (`Executors.newFixedThreadPool`).
+    - Каждый поток работает с собственным экземпляром `Random(seed + workerIndex)` и пишет попадания в локальный `FractalBuffer` без блокировок и гонок данных.
+    - После завершения всех задач локальные буферы детерминированно объединяются (`FractalBuffer.merge`) в единый буфер.
+- **Benchmark и замер производительности (`BenchmarkRunner`, `BenchmarkHtmlFormatter`):**
+    - Добавлен вывод времени выполнения рендера в миллисекундах при обычном запуске.
+    - Реализован режим `--benchmark`, который прогоняет рендер на `1, 2, 4, 8` потоках, считает время выполнения и коэффициент ускорения (`speedup`), выводит Markdown-таблицу в консоль и сохраняет отчёт в HTML (`--benchmark-out`).
+- **Бонусные улучшения:**
+    - **Gamma correction (`FractalBuffer`):** логарифмическая нормализация яркости с гамма-коррекцией ($\gamma = 2.2$).
+    - **Радиальная симметрия (`--symmetry`):** поворот точек вокруг центра `(0, 0)` на углы $\frac{2\pi s}{N}$ при отрисовке.
+    - **Batch-генерация (`--count`):** генерация серии изображений (`name_1.png`, `name_2.png`, ...) за один запуск со сдвигом `seed`.
+
+---
+
+## Команды для запуска
+
+
+## Команды для запуска
+
+### 1. Запуск с разными пресетами настроения
+```bash
+./gradlew run --args="--preset chill --threads 4 -o chill.png"
+
+./gradlew run --args="--preset energy --threads 4 -o energy.png"
+```
+
+### 2. Комбинация пресетов и цветовых палитр (`--palette`)
+Доступные палитры: `warm`, `cool`, `neon`, `pastel`, `monochrome`:
+```bash
+
+./gradlew run --args="--preset energy --palette neon --threads 4 -o energy_neon.png"
+
+./gradlew run --args="--preset focus --palette monochrome --width 1920 --height 1080 --iterations 2000000 --threads 4 -o focus_mono.png"
+```
+
+### 3. Радиальная симметрия (`--symmetry`)
+```bash
+./gradlew run --args="--preset chill --symmetry 3 --threads 4 -o sym_3.png"
+
+./gradlew run --args="--preset energy --palette neon --width 1920 --height 1080 --iterations 2000000 --symmetry 5 --threads 4 --seed 42 --output docs/showcase.png"
+
+./gradlew run --args="--preset melancholy --palette cool --width 1600 --height 1600 --iterations 2500000 --symmetry 8 --threads 4 --seed 777 -o mandala_8.png"
+```
+
+### 4. Многопоточный рендеринг и сравнение скорости (`--threads`)
+```bash
+./gradlew run --args="-w 1600 -h 900 -i 2000000 -s 42 -t 1 -o render_1t.png"
+
+./gradlew run --args="-w 1600 -h 900 -i 2000000 -s 42 -t 2 -o render_2t.png"
+
+./gradlew run --args="-w 1600 -h 900 -i 2000000 -s 42 -t 4 -o render_4t.png"
+
+./gradlew run --args="-w 1600 -h 900 -i 2000000 -s 42 -t 8 -o render_8t.png"
+```
+
+### 5. Встроенный Benchmark и HTML-отчёт (`--benchmark`)
+Прогоняет рендер на `1, 2, 4, 8` потоках, выводит таблицу времени и `Speedup` в консоль и сохраняет отчёт в HTML:
+```bash
+./gradlew run --args="-w 1280 -h 720 -i 1000000 --benchmark"
+
+./gradlew run --args="--preset energy --width 1280 --height 720 --iterations 1500000 --symmetry 4 --benchmark --benchmark-out reports/benchmark_report.html"
+```
+
+### 6. Пакетная генерация серии изображений (`--count`)
+Создаёт файлы `batch/pack_1.png`, `batch/pack_2.png`, ..., `batch/pack_5.png` со сдвигом `seed`:
+```bash
+./gradlew run --args="--preset chill --palette pastel --symmetry 4 --count 5 --threads 4 --seed 100 --output batch/pack.png"
+```
+
+
+### 7. Запуск через JSON-конфигурацию (`--config`)
+```bash
+./gradlew run --args="--config config.json"
+
+./gradlew run --args="--config config.json --threads 8 --symmetry 4 --output override.png"
+```
+
+
