@@ -127,7 +127,18 @@ class RendererTest {
                 new WeightedVariation(new Swirl(), 1.0),
                 new WeightedVariation(new Horseshoe(), 0.8),
                 new WeightedVariation(new Sinusoidal(), 0.5));
-        return new RenderConfig(200, 150, 20_000, seed, 1, output, ColorPalette.COLD, affines, functions);
+
+        return RenderConfig.builder()
+                .width(400)
+                .height(300)
+                .iterations(2000)
+                .seed(seed)
+                .threads(1)
+                .output(output)
+                .palette(ColorPalette.WARM)
+                .affineParams(affines)
+                .functions(functions)
+                .build();
     }
 
     private static boolean areImagesEqual(BufferedImage first, BufferedImage second) {
