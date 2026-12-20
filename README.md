@@ -125,7 +125,7 @@ mood-cover --width 1920 --height 1080 --iterations 2500 --seed 42 --output resul
 ```
 
 ### 2. Комбинация пресетов и цветовых палитр (`--palette`)
-Доступные палитры: `warm`, `cool`, `neon`, `pastel`, `monochrome`:
+Доступные палитры: `warm`, `cold`, `neon`, `pastel`, `mono`:
 ```bash
 
 ./gradlew run --args="--preset energy --palette neon --threads 4 -o energy_neon.png"

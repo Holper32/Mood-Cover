@@ -28,7 +28,7 @@ public class FlameRender {
     private static final double FULL_CIRCLE_RAD = 2.0 * Math.PI;
     private static final double HALF = 2.0;
     private static final RgbColor INITIAL_COLOR =
-        new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
+            new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
 
     private final RenderConfig renderConfig;
 
@@ -40,15 +40,15 @@ public class FlameRender {
         int totalIterations = renderConfig.iterations();
         int threadCount = renderConfig.threads();
         LOGGER.log(
-            Level.INFO,
-            "Старт рендера: {0}x{1}, итераций: {2}, потоков: {3}, seed: {4}, палитра: {5}, symmetry: {6}",
-            renderConfig.width(),
-            renderConfig.height(),
-            totalIterations,
-            threadCount,
-            renderConfig.seed(),
-            renderConfig.palette(),
-            renderConfig.symmetry());
+                Level.INFO,
+                "Старт рендера: {0}x{1}, итераций: {2}, потоков: {3}, seed: {4}, палитра: {5}, symmetry: {6}",
+                renderConfig.width(),
+                renderConfig.height(),
+                totalIterations,
+                threadCount,
+                renderConfig.seed(),
+                renderConfig.palette(),
+                renderConfig.symmetry());
 
         List<RgbColor> transformColors = paletteColors();
         AtomicInteger completedCounter = new AtomicInteger(0);
@@ -57,17 +57,11 @@ public class FlameRender {
         FractalBuffer mergedBuffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
 
         if (threadCount == 1) {
-            FractalBuffer single = renderWorker(
-                0, totalIterations, totalIterations, transformColors, completedCounter, logInterval);
+            FractalBuffer single =
+                    renderWorker(0, totalIterations, totalIterations, transformColors, completedCounter, logInterval);
             mergedBuffer.merge(single);
         } else {
-            runParallel(
-                threadCount,
-                totalIterations,
-                transformColors,
-                completedCounter,
-                logInterval,
-                mergedBuffer);
+            runParallel(threadCount, totalIterations, transformColors, completedCounter, logInterval, mergedBuffer);
         }
 
         LOGGER.log(Level.INFO, "Рендер завершён (100%), сохранение в {0}", renderConfig.output());
@@ -75,12 +69,12 @@ public class FlameRender {
     }
 
     private void runParallel(
-        int threadCount,
-        int totalIterations,
-        List<RgbColor> transformColors,
-        AtomicInteger completedCounter,
-        int logInterval,
-        FractalBuffer mergedBuffer) {
+            int threadCount,
+            int totalIterations,
+            List<RgbColor> transformColors,
+            AtomicInteger completedCounter,
+            int logInterval,
+            FractalBuffer mergedBuffer) {
         int baseChunk = totalIterations / threadCount;
         int remainder = totalIterations % threadCount;
 
@@ -91,12 +85,12 @@ public class FlameRender {
                 int workerIndex = t;
                 int workerIterations = baseChunk + (t < remainder ? 1 : 0);
                 tasks.add(() -> renderWorker(
-                    workerIndex,
-                    workerIterations,
-                    totalIterations,
-                    transformColors,
-                    completedCounter,
-                    logInterval));
+                        workerIndex,
+                        workerIterations,
+                        totalIterations,
+                        transformColors,
+                        completedCounter,
+                        logInterval));
             }
             List<Future<FractalBuffer>> futures = executor.invokeAll(tasks);
             for (Future<FractalBuffer> future : futures) {
@@ -113,12 +107,12 @@ public class FlameRender {
     }
 
     private FractalBuffer renderWorker(
-        int workerIndex,
-        int iterations,
-        int totalIterations,
-        List<RgbColor> transformColors,
-        AtomicInteger completedCounter,
-        int logInterval) {
+            int workerIndex,
+            int iterations,
+            int totalIterations,
+            List<RgbColor> transformColors,
+            AtomicInteger completedCounter,
+            int logInterval) {
         FractalBuffer localBuffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
         if (iterations <= 0) {
             return localBuffer;
