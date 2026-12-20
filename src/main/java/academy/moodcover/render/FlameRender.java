@@ -5,7 +5,6 @@ import academy.moodcover.model.Point;
 import academy.moodcover.model.RenderConfig;
 import academy.moodcover.model.RgbColor;
 import academy.moodcover.model.WeightedVariation;
-import academy.moodcover.variation.Variation;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,26 +26,20 @@ public class FlameRender {
     }
 
     public BufferedImage generate() {
-
         double startX = random.nextDouble(-1.0, 1.0);
         double startY = random.nextDouble(-1.0, 1.0);
         Point currentPoint = new Point(startX, startY);
 
         FractalBuffer buffer = new FractalBuffer(renderConfig.width(), renderConfig.height());
-        List<RgbColor> randomRgb = randomRgb();
+        List<RgbColor> transformColors = randomRgb();
 
-        double totalWeight = 0.0;
-        for (WeightedVariation fn : renderConfig.functions()) {
-            totalWeight += fn.weight();
-        }
         StepState step = new StepState(currentPoint, INITIAL_COLOR);
 
         for (int i = 0; i < WARMUP_ITERATIONS; i++) {
-
-            step = performStep(step, totalWeight, randomRgb);
+            step = performStep(step, transformColors);
         }
         for (int i = 0; i < renderConfig.iterations(); i++) {
-            step = performStep(step, totalWeight, randomRgb);
+            step = performStep(step, transformColors);
             int px = (int) ((step.point().x() + 1.0) / 2.0 * renderConfig.width());
             int py = (int) ((1.0 - step.point().y()) / 2.0 * renderConfig.height());
             buffer.addHit(px, py, step.color());
@@ -55,36 +48,36 @@ public class FlameRender {
     }
 
     private List<RgbColor> randomRgb() {
-        List<RgbColor> functionColors = new ArrayList<>();
-        for (int i = 0; i < renderConfig.functions().size(); i++) {
-            functionColors.add(new RgbColor(random.nextDouble(), random.nextDouble(), random.nextDouble()));
+        List<RgbColor> transformColors = new ArrayList<>();
+        for (int i = 0; i < renderConfig.affineParams().size(); i++) {
+            transformColors.add(new RgbColor(random.nextDouble(), random.nextDouble(), random.nextDouble()));
         }
-        return functionColors;
-    }
-
-    private int selectWeightedFunctionIndex(double totalWeight) {
-        double r = random.nextDouble() * totalWeight;
-        List<WeightedVariation> functions = renderConfig.functions();
-        for (int i = 0; i < functions.size(); i++) {
-            r -= functions.get(i).weight();
-            if (r <= 0.0) {
-                return i;
-            }
-        }
-        return functions.size() - 1;
+        return transformColors;
     }
 
     private record StepState(Point point, RgbColor color) {}
 
-    private StepState performStep(StepState current, double totalWeight, List<RgbColor> functionColors) {
+    private StepState performStep(StepState current, List<RgbColor> transformColors) {
         List<AffineParams> affines = renderConfig.affineParams();
-        AffineParams affine = affines.get(random.nextInt(affines.size()));
+        int affineIdx = random.nextInt(affines.size());
+        AffineParams affine = affines.get(affineIdx);
 
-        int fnInd = selectWeightedFunctionIndex(totalWeight);
-        Variation variation = renderConfig.functions().get(fnInd).variation();
+        Point transformed = affine.applyPoint(current.point());
 
-        Point nextPoint = variation.apply(affine.applyPoint(current.point()));
-        RgbColor nextColor = current.color().blendWith(functionColors.get(fnInd));
+        double sumX = 0.0;
+        double sumY = 0.0;
+        for (WeightedVariation weighted : renderConfig.functions()) {
+            Point applied = weighted.variation().apply(transformed);
+            sumX += weighted.weight() * applied.x();
+            sumY += weighted.weight() * applied.y();
+        }
+
+        if (!Double.isFinite(sumX) || !Double.isFinite(sumY)) {
+            return current;
+        }
+
+        Point nextPoint = new Point(sumX, sumY);
+        RgbColor nextColor = current.color().blendWith(transformColors.get(affineIdx));
         return new StepState(nextPoint, nextColor);
     }
 }
