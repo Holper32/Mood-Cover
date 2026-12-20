@@ -25,7 +25,7 @@ public class RenderCommand implements Callable<Integer>, CommonParams {
     @Nullable
     private Integer width;
 
-    @Option(names = {"-h", "--height"})
+    @Option(names = {"-H", "--height"})
     @Nullable
     private Integer height;
 

@@ -20,7 +20,7 @@ public class FlameRender {
     private static final double INITIAL_COLOR_CHANNEL = 0.5;
     private static final long PERCENT_MULTIPLIER = 100L;
     private static final RgbColor INITIAL_COLOR =
-        new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
+            new RgbColor(INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL, INITIAL_COLOR_CHANNEL);
 
     private final RenderConfig renderConfig;
     private final Random random;
@@ -33,13 +33,13 @@ public class FlameRender {
     public BufferedImage generate() {
         int totalIterations = renderConfig.iterations();
         LOGGER.log(
-            Level.INFO,
-            "Старт рендера: {0}x{1}, итераций: {2}, seed: {3}, палитра: {4}",
-            renderConfig.width(),
-            renderConfig.height(),
-            totalIterations,
-            renderConfig.seed(),
-            renderConfig.palette());
+                Level.INFO,
+                "Старт рендера: {0}x{1}, итераций: {2}, seed: {3}, палитра: {4}",
+                renderConfig.width(),
+                renderConfig.height(),
+                totalIterations,
+                renderConfig.seed(),
+                renderConfig.palette());
 
         double startX = random.nextDouble(-1.0, 1.0);
         double startY = random.nextDouble(-1.0, 1.0);
